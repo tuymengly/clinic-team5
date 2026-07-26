@@ -1,5 +1,10 @@
 <?php
+require_once __DIR__ . '/../../middleware/auth.php';
+requireLogin();
+requireRole(['admin', 'doctor']);
 require_once __DIR__ . '/../../config/db.php';
+
+$currentDoctorId = isDoctor() ? requireDoctorProfile($pdo) : null;
 
 /* ==========================
    GET APPOINTMENT ID
@@ -32,29 +37,52 @@ $patients = $pdo->query("
    LOAD DOCTORS
 ========================== */
 
-$doctors = $pdo->query("
-    SELECT
-        d.id,
-        d.name,
-        dep.name AS department_name
-    FROM doctors d
-    INNER JOIN departments dep
-        ON d.department_id = dep.id
-    ORDER BY d.name ASC
-")->fetchAll(PDO::FETCH_ASSOC);
+if ($currentDoctorId) {
+    $stmt = $pdo->prepare("
+        SELECT
+            d.id,
+            d.name,
+            dep.name AS department_name
+        FROM doctors d
+        INNER JOIN departments dep
+            ON d.department_id = dep.id
+        WHERE d.id = ?
+    ");
+    $stmt->execute([$currentDoctorId]);
+    $doctors = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $doctors = $pdo->query("
+        SELECT
+            d.id,
+            d.name,
+            dep.name AS department_name
+        FROM doctors d
+        INNER JOIN departments dep
+            ON d.department_id = dep.id
+        ORDER BY d.name ASC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 
 /* ==========================
    LOAD APPOINTMENT
 ========================== */
 
-$stmt = $pdo->prepare("
+$sql = "
     SELECT *
     FROM appointments
     WHERE id = ?
-");
+";
+$params = [$id];
 
-$stmt->execute([$id]);
+if ($currentDoctorId) {
+    $sql .= " AND doctor_id = ?";
+    $params[] = $currentDoctorId;
+}
+
+$stmt = $pdo->prepare($sql);
+
+$stmt->execute($params);
 
 $appointment = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -74,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $patient_id = intval($_POST['patient_id'] ?? 0);
 
-    $doctor_id = intval($_POST['doctor_id'] ?? 0);
+    $doctor_id = $currentDoctorId ?: intval($_POST['doctor_id'] ?? 0);
 
     $appointment_date = trim($_POST['appointment_date'] ?? '');
 

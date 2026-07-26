@@ -17,6 +17,9 @@
     --success-bg: #e6f4ea;
     --success-text: #1e7e34;
     --success-border: #b7dfc0;
+    --sidebar-bg: #0f172a;
+    --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    --card-hover-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
 * {
@@ -26,9 +29,10 @@
 }
 
 body {
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
     min-height: 100vh;
     color: var(--text-dark);
+    background-color: #f8fafc;
 }
 
 /* ===== Auth Pages (Login / Register) ===== */
@@ -483,6 +487,279 @@ body:has(.auth-container) {
     border-bottom: 1px solid #f0f0f0;
 }
 
+/* ===== Enhanced Page Styles ===== */
+
+/* Page header with breadcrumb feel */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.page-header h1, .page-title h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.page-header p, .page-title p {
+    color: #64748b;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* Modern card container */
+.card-table, .table-card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Modern table styling */
+.custom-table, .appointments-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.custom-table th, .appointments-table thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 16px 24px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.custom-table td, .appointments-table tbody td {
+    padding: 18px 24px;
+    border-bottom: 1px solid #f8fafc;
+    color: #334155;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.custom-table tbody tr:hover, .appointments-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Modern buttons */
+.btn-primary-modern {
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: 20px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.2s ease, transform 0.1s;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary-modern:hover {
+    background-color: #1d4ed8;
+    transform: translateY(-1px);
+}
+
+.btn-secondary-modern {
+    background-color: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: 20px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.2s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-secondary-modern:hover {
+    background-color: #e2e8f0;
+}
+
+/* Badge styles */
+.badge-gender {
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.badge-male {
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+.badge-female {
+    background-color: #fdf2f8;
+    color: #db2777;
+}
+
+.badge-other {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+/* Patient avatar cell */
+.patient-avatar-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.patient-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.patient-name {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Action buttons */
+.action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: #94a3b8;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-icon-action:hover {
+    background-color: #f1f5f9;
+    color: #2563eb;
+}
+
+.btn-icon-action.delete:hover {
+    background-color: #fef2f2;
+    color: #ef4444;
+}
+
+/* Filter bar */
+.filter-bar {
+    padding: 20px 24px;
+    display: flex;
+    gap: 16px;
+    border-bottom: 1px solid #f1f5f9;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 16px 10px 38px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    background-color: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+}
+
+.filter-select {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    font-size: 14px;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.filter-select:focus {
+    border-color: #2563eb;
+}
+
+/* Specialty badge */
+.badge-specialty {
+    background-color: #eff6ff;
+    color: #2563eb;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.badge-dept {
+    background-color: #f1f5f9;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Doctor name */
+.doctor-name {
+    font-weight: 600;
+    color: #0f172a;
+}
+
 /* ===== Responsive ===== */
 
 @media (max-width: 480px) {
@@ -505,4 +782,6 @@ body:has(.auth-container) {
     .cards { grid-template-columns: 1fr; }
     .table { font-size: 14px; }
     .btn, .btn-success, .btn-danger, .btn-secondary { margin-top: 5px; }
+    .filter-bar { flex-direction: column; }
+    .page-header { flex-direction: column; align-items: flex-start; }
 }

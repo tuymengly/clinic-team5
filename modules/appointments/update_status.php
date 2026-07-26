@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../middleware/auth.php';
+requireLogin();
 require_once __DIR__ . '/../../config/db.php';
 
 // =========================
@@ -26,14 +28,14 @@ $status = $_GET['status'] ?? '';
 
 if ($id <= 0) {
 
-    header("Location: ../../index.php?page=appointments");
+    header("Location: index.php");
     exit;
 
 }
 
 if (!in_array($status, $allowedStatus, true)) {
 
-    header("Location: ../../index.php?page=appointments");
+    header("Location: index.php");
     exit;
 
 }
@@ -52,7 +54,7 @@ $stmt->execute([$id]);
 
 if (!$stmt->fetch()) {
 
-    header("Location: ../../index.php?page=appointments");
+    header("Location: index.php");
     exit;
 
 }
@@ -76,5 +78,5 @@ $update->execute([
 // REDIRECT
 // =========================
 
-header("Location: ../../index.php?page=appointments");
+header("Location: index.php");
 exit;

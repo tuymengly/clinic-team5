@@ -3,6 +3,12 @@
 session_start();
 require_once __DIR__ . '/../config/db.php';
 
+// Already logged in → go to dashboard
+if (isset($_SESSION['user_id'])) {
+    header("Location: ../modules/dashboard/index.php");
+    exit;
+}
+
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -28,18 +34,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['email']    = $user['email'];
             $_SESSION['role']     = $user['role'];
 
-            // Redirect based on role (adjust paths to match your modules folder)
-            switch ($user['role']) {
-                case 'doctor':
-                    header("Location: ../modules/doctors/index.php");
-                    break;
-                case 'admin':
-                    header("Location: ../modules/dashboard/index.php");
-                    break;
-                default:
-                    header("Location: ../modules/patients/index.php");
-                    break;
+            // Cache linked profile IDs for doctor / patient roles
+            if ($user['role'] === 'doctor') {
+                $dStmt = $pdo->prepare("SELECT id FROM doctors WHERE user_id = ? LIMIT 1");
+                $dStmt->execute([$user['id']]);
+                $doc = $dStmt->fetch();
+                $_SESSION['doctor_id'] = $doc ? (int) $doc['id'] : 0;
+            } elseif ($user['role'] === 'patient') {
+                $pStmt = $pdo->prepare("SELECT id FROM patients WHERE user_id = ? LIMIT 1");
+                $pStmt->execute([$user['id']]);
+                $pat = $pStmt->fetch();
+                $_SESSION['patient_id'] = $pat ? (int) $pat['id'] : 0;
             }
+
+            // All roles go to the dashboard (content adapts by role)
+            header("Location: ../modules/dashboard/index.php");
             exit;
         } else {
             $errors[] = "Invalid username/email or password.";
@@ -59,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="auth-container">
         <h2>Welcome Back</h2>
+        <p class="auth-subtitle">Sign in to your ClinicCare account</p>
 
         <?php if (!empty($errors)): ?>
             <div class="alert alert-error">

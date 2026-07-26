@@ -179,12 +179,21 @@
 
 <?php
 $current_uri = $_SERVER['REQUEST_URI'];
+$user_role  = $_SESSION['role'] ?? 'guest';
 $user_name = $_SESSION['username'] ?? 'Admin User';
 $user_email = $_SESSION['email'] ?? 'admin@cliniccare.com';
 $avatar_initials = strtoupper(substr($user_name, 0, 2));
 
 // Base URL path
-$base_url = '/PHP+laravel/PHP/Team5-Clinic';
+$base_url = '/S_ETEC/PHP + LARAVEL/PHP/Team5-Clinic';
+
+// Role labels
+$role_labels = [
+    'admin'   => 'Administrator',
+    'doctor'  => 'Doctor',
+    'patient' => 'Patient',
+];
+$role_label = $role_labels[$user_role] ?? 'Guest';
 ?>
 
 <aside class="sidebar">
@@ -208,33 +217,41 @@ $base_url = '/PHP+laravel/PHP/Team5-Clinic';
             </a>
         </li>
 
+        <?php if ($user_role === 'admin' || $user_role === 'doctor'): ?>
         <li class="nav-item <?= strpos($current_uri, 'patients') !== false ? 'active' : ''; ?>">
             <a href="<?= $base_url ?>/modules/patients/index.php">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 Patients
             </a>
         </li>
+        <?php endif; ?>
 
+        <?php if ($user_role === 'admin'): ?>
         <li class="nav-item <?= strpos($current_uri, 'doctors') !== false ? 'active' : ''; ?>">
             <a href="<?= $base_url ?>/modules/doctors/index.php">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 0 0 4.5 2.6V5A1 1 0 0 0 5.5 6h13a1 1 0 0 0 1-1V2.6a.3.3 0 0 0-.3-.3H4.8z"></path><path d="M12 6v14"></path><path d="M8 12h8"></path></svg>
                 Doctors
             </a>
         </li>
+        <?php endif; ?>
 
+        <?php if ($user_role === 'admin'): ?>
         <li class="nav-item <?= strpos($current_uri, 'departments') !== false ? 'active' : ''; ?>">
             <a href="<?= $base_url ?>/modules/departments/index.php">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>
                 Departments
             </a>
         </li>
+        <?php endif; ?>
 
+        <?php if ($user_role === 'admin' || $user_role === 'doctor'): ?>
         <li class="nav-item <?= strpos($current_uri, 'appointments') !== false ? 'active' : ''; ?>">
             <a href="<?= $base_url ?>/modules/appointments/index.php">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 Appointments
             </a>
         </li>
+        <?php endif; ?>
     </ul>
 
     <div class="sidebar-footer">
@@ -242,7 +259,7 @@ $base_url = '/PHP+laravel/PHP/Team5-Clinic';
             <div class="avatar-circle"><?= htmlspecialchars($avatar_initials) ?></div>
             <div class="user-info">
                 <span class="user-name"><?= htmlspecialchars($user_name) ?></span>
-                <span class="user-email"><?= htmlspecialchars($user_email) ?></span>
+                <span class="user-email"><?= htmlspecialchars($role_label) ?></span>
             </div>
         </div>
         <a href="<?= $base_url ?>/auth/logout.php" class="logout-btn">
@@ -251,4 +268,3 @@ $base_url = '/PHP+laravel/PHP/Team5-Clinic';
         </a>
     </div>
 </aside>
-</write_to_file>

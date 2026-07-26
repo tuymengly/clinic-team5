@@ -3,11 +3,9 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
+require_once '../../middleware/auth.php';
+requireLogin();
 require_once '../../config/db.php';
-
-if (file_exists('../../middleware/auth.php')) {
-    require_once '../../middleware/auth.php';
-}
 
 $error = '';
 

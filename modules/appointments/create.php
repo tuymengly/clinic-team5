@@ -1,5 +1,10 @@
 <?php
+require_once __DIR__ . '/../../middleware/auth.php';
+requireLogin();
+requireRole(['admin', 'doctor']);
 require_once __DIR__ . '/../../config/db.php';
+
+$currentDoctorId = isDoctor() ? requireDoctorProfile($pdo) : null;
 
 $error = '';
 $success = '';
@@ -21,16 +26,30 @@ $patients = $patientStmt->fetchAll(PDO::FETCH_ASSOC);
    LOAD DOCTORS
 ========================== */
 
-$doctorStmt = $pdo->query("
-    SELECT
-        d.id,
-        d.name,
-        dep.name AS department_name
-    FROM doctors d
-    INNER JOIN departments dep
-        ON d.department_id = dep.id
-    ORDER BY d.name ASC
-");
+if ($currentDoctorId) {
+    $doctorStmt = $pdo->prepare("
+        SELECT
+            d.id,
+            d.name,
+            dep.name AS department_name
+        FROM doctors d
+        INNER JOIN departments dep
+            ON d.department_id = dep.id
+        WHERE d.id = ?
+    ");
+    $doctorStmt->execute([$currentDoctorId]);
+} else {
+    $doctorStmt = $pdo->query("
+        SELECT
+            d.id,
+            d.name,
+            dep.name AS department_name
+        FROM doctors d
+        INNER JOIN departments dep
+            ON d.department_id = dep.id
+        ORDER BY d.name ASC
+    ");
+}
 
 $doctors = $doctorStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -42,7 +61,7 @@ $doctors = $doctorStmt->fetchAll(PDO::FETCH_ASSOC);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $patient_id = intval($_POST['patient_id'] ?? 0);
-    $doctor_id  = intval($_POST['doctor_id'] ?? 0);
+    $doctor_id  = $currentDoctorId ?: intval($_POST['doctor_id'] ?? 0);
 
     $appointment_date = trim($_POST['appointment_date'] ?? '');
     $appointment_time = trim($_POST['appointment_time'] ?? '');
@@ -106,16 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="/Team5-Clinic/assets/css/appointments.css">
-</head>
-<body>
-    <div class="appointment-form-page">
+<link rel="stylesheet" href="../../assets/css/appointments.css">
+    <div class="appointment-form-page" style="margin-left: 260px;">
 
     <div class="page-header">
 
@@ -202,17 +213,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name="doctor_id"
                         required>
 
+                        <?php if (!$currentDoctorId): ?>
                         <option value="">
 
                             Select Doctor
 
                         </option>
+                        <?php endif; ?>
 
                         <?php foreach($doctors as $doctor): ?>
 
                             <option
                                 value="<?= $doctor['id'] ?>"
-                                data-department="<?= htmlspecialchars($doctor['department_name']) ?>">
+                                data-department="<?= htmlspecialchars($doctor['department_name']) ?>"
+                                <?= $currentDoctorId && (int)$doctor['id'] === $currentDoctorId ? 'selected' : '' ?>>
 
                                 <?= htmlspecialchars($doctor['name']) ?>
 
@@ -386,6 +400,8 @@ doctorSelect.addEventListener('change', function(){
 
 });
 
+doctorSelect.dispatchEvent(new Event('change'));
+
 </script>
-</body>
-</html>
+
+<?php include __DIR__ . '/../../includes/footer.php'; ?>

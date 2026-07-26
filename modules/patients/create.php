@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../middleware/auth.php';
-checkAuth();
+requireLogin();
+requireRole(['admin', 'doctor']);
 require_once __DIR__ . '/../../config/db.php';
 
 $error = '';

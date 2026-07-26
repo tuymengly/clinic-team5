@@ -1,9 +1,14 @@
 <?php
 // config/db.php
 // Database connection using PDO
+//
+// 🔧 FOR YOUR TEAMMATES:
+// 1. Import sql.sql into your MySQL database first
+// 2. Update these settings if your MySQL credentials differ
+// 3. Default: root user with no password on localhost
 
 $host = 'localhost';
-$dbname = 'team5_clinic';
+$dbname = 'clinic-team5';
 $username = 'root';
 $password = '';
 

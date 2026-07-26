@@ -1,5 +1,31 @@
 <?php
+require_once __DIR__ . '/../../middleware/auth.php';
+requireLogin();
+requireRole(['admin', 'doctor']);
 require_once __DIR__ . '/../../config/db.php';
+
+$currentDoctorId = isDoctor() ? requireDoctorProfile($pdo) : null;
+
+function appointmentCount(PDO $pdo, ?int $doctorId, ?string $status = null): int
+{
+    $sql = "SELECT COUNT(*) FROM appointments WHERE 1=1";
+    $params = [];
+
+    if ($doctorId) {
+        $sql .= " AND doctor_id = ?";
+        $params[] = $doctorId;
+    }
+
+    if ($status !== null) {
+        $sql .= " AND status = ?";
+        $params[] = $status;
+    }
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    return (int)$stmt->fetchColumn();
+}
 
 // =======================
 // FILTERS
@@ -8,7 +34,7 @@ require_once __DIR__ . '/../../config/db.php';
 $search        = trim($_GET['search'] ?? '');
 $date          = $_GET['date'] ?? '';
 $status        = $_GET['status'] ?? '';
-$doctor_id     = $_GET['doctor_id'] ?? '';
+$doctor_id     = isAdmin() ? ($_GET['doctor_id'] ?? '') : '';
 $department_id = $_GET['department_id'] ?? '';
 
 
@@ -17,36 +43,11 @@ $department_id = $_GET['department_id'] ?? '';
 // =======================
 
 $stats = [
-
-    'total' => $pdo->query("
-        SELECT COUNT(*)
-        FROM appointments
-    ")->fetchColumn(),
-
-    'pending' => $pdo->query("
-        SELECT COUNT(*)
-        FROM appointments
-        WHERE status='Pending'
-    ")->fetchColumn(),
-
-    'approved' => $pdo->query("
-        SELECT COUNT(*)
-        FROM appointments
-        WHERE status='Approved'
-    ")->fetchColumn(),
-
-    'completed' => $pdo->query("
-        SELECT COUNT(*)
-        FROM appointments
-        WHERE status='Completed'
-    ")->fetchColumn(),
-
-    'cancelled' => $pdo->query("
-        SELECT COUNT(*)
-        FROM appointments
-        WHERE status='Cancelled'
-    ")->fetchColumn()
-
+    'total'     => appointmentCount($pdo, $currentDoctorId),
+    'pending'   => appointmentCount($pdo, $currentDoctorId, 'Pending'),
+    'approved'  => appointmentCount($pdo, $currentDoctorId, 'Approved'),
+    'completed' => appointmentCount($pdo, $currentDoctorId, 'Completed'),
+    'cancelled' => appointmentCount($pdo, $currentDoctorId, 'Cancelled'),
 ];
 
 
@@ -54,11 +55,20 @@ $stats = [
 // LOAD DOCTORS
 // =======================
 
-$doctorStmt = $pdo->query("
-SELECT id,name
-FROM doctors
-ORDER BY name ASC
-");
+if ($currentDoctorId) {
+    $doctorStmt = $pdo->prepare("
+    SELECT id,name
+    FROM doctors
+    WHERE id = ?
+    ");
+    $doctorStmt->execute([$currentDoctorId]);
+} else {
+    $doctorStmt = $pdo->query("
+    SELECT id,name
+    FROM doctors
+    ORDER BY name ASC
+    ");
+}
 
 $doctors = $doctorStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -67,11 +77,22 @@ $doctors = $doctorStmt->fetchAll(PDO::FETCH_ASSOC);
 // LOAD DEPARTMENTS
 // =======================
 
-$departmentStmt = $pdo->query("
-SELECT id,name
-FROM departments
-ORDER BY name ASC
-");
+if ($currentDoctorId) {
+    $departmentStmt = $pdo->prepare("
+    SELECT dep.id, dep.name
+    FROM doctors d
+    INNER JOIN departments dep
+        ON d.department_id = dep.id
+    WHERE d.id = ?
+    ");
+    $departmentStmt->execute([$currentDoctorId]);
+} else {
+    $departmentStmt = $pdo->query("
+    SELECT id,name
+    FROM departments
+    ORDER BY name ASC
+    ");
+}
 
 $departments = $departmentStmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -120,6 +141,11 @@ WHERE 1=1
 ";
 
 $params = [];
+
+if ($currentDoctorId) {
+    $sql .= " AND d.id=? ";
+    $params[] = $currentDoctorId;
+}
 
 
 // SEARCH
@@ -172,7 +198,7 @@ if($status != ''){
 
 // DOCTOR
 
-if($doctor_id != ''){
+if(isAdmin() && $doctor_id != ''){
 
     $sql .= " AND d.id=? ";
 
@@ -237,16 +263,8 @@ function badgeClass($status)
 
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="/Team5-Clinic/assets/css/appointments.css">
-</head>
-<body>
-    <div class="appointments-page">
+<link rel="stylesheet" href="../../assets/css/appointments.css">
+    <div class="appointments-page" style="margin-left: 260px;">
 
     <!-- ================= PAGE HEADER ================= -->
     <div class="page-header">
@@ -264,6 +282,10 @@ function badgeClass($status)
             <a href="create.php" class="btn-primary">
                 <span>＋</span>
                 New Appointment
+            </a>
+
+            <a href="../dashboard/index.php" class="btn-secondary" style="margin-left: 8px; padding: 10px 20px; border-radius: 20px; background-color: #f1f5f9; color: #334155; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: background-color 0.2s ease;">
+                ← Dashboard
             </a>
 
         </div>
@@ -364,6 +386,7 @@ function badgeClass($status)
                 value="<?= htmlspecialchars($date) ?>">
 
 
+            <?php if (isAdmin()): ?>
             <!-- Doctor -->
 
             <select name="doctor_id">
@@ -387,6 +410,7 @@ function badgeClass($status)
                 <?php endforeach; ?>
 
             </select>
+            <?php endif; ?>
 
 
             <!-- Department -->
@@ -468,7 +492,7 @@ function badgeClass($status)
                 $search ||
                 $date ||
                 $status ||
-                $doctor_id ||
+                (isAdmin() && $doctor_id) ||
                 $department_id
             ): ?>
 
@@ -837,5 +861,4 @@ function changeStatus(id, status){
 
 </script>
 
-</body>
-</html>
+<?php include __DIR__ . '/../../includes/footer.php'; ?>

@@ -1,9 +1,28 @@
 <?php
 require_once __DIR__ . '/../../middleware/auth.php';
-checkAuth();
+requireLogin();
+requireRole(['admin', 'doctor']);
 require_once __DIR__ . '/../../config/db.php';
 
 $error = '';
+$id = $_GET['id'] ?? null;
+
+// Fetch existing patient data
+$patient = null;
+if ($id) {
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM patients WHERE id = ?");
+        $stmt->execute([$id]);
+        $patient = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $error = "Database Error: " . $e->getMessage();
+    }
+}
+
+if (!$patient) {
+    header('Location: index.php');
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name    = trim($_POST['full_name']);
@@ -15,9 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($name) && !empty($gender) && !empty($dob) && !empty($phone)) {
         try {
-            $sql = "INSERT INTO patients (name, gender, dob, phone, email, address) VALUES (?, ?, ?, ?, ?, ?)";
+            $sql = "UPDATE patients SET name = ?, gender = ?, dob = ?, phone = ?, email = ?, address = ? WHERE id = ?";
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([$name, $gender, $dob, $phone, $email, $address]);
+            $stmt->execute([$name, $gender, $dob, $phone, $email, $address, $id]);
 
             header('Location: index.php');
             exit;
@@ -27,7 +46,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $error = "Please fill in all required fields!";
     }
+} else {
+    // Pre-populate form with existing data
+    $name    = $patient['name'] ?? '';
+    $gender  = $patient['gender'] ?? 'Male';
+    $dob     = $patient['dob'] ?? '';
+    $phone   = $patient['phone'] ?? '';
+    $email   = $patient['email'] ?? '';
+    $address = $patient['address'] ?? '';
 }
+
 $pageTitle = "Edit Patient";
 $pageSubtitle = "Editing profile: " . htmlspecialchars($patient['name'] ?? '');
 
@@ -181,7 +209,7 @@ include __DIR__ . '/../../includes/sidebar.php';
     <div class="patients-page">
         <!-- 🔹 Page Header -->
         <div class="page-header">
-            <h1 class="page-title">New Patient</h1>
+            <h1 class="page-title">Edit Patient</h1>
             <a href="index.php" class="btn-cancel" style="padding: 8px 18px;">← Back to Directory</a>
         </div>
 
@@ -192,45 +220,45 @@ include __DIR__ . '/../../includes/sidebar.php';
                     <div class="error-alert"><?= htmlspecialchars($error); ?></div>
                 <?php endif; ?>
 
-                <form method="POST" action="create.php">
+                <form method="POST" action="edit.php?id=<?= $id; ?>">
                     <div class="form-grid">
                         
                         <div class="form-group full-width">
                             <label class="form-label">FULL NAME *</label>
-                            <input type="text" name="full_name" class="form-input" placeholder="e.g. William Harrison" required>
+                            <input type="text" name="full_name" class="form-input" value="<?= htmlspecialchars($name); ?>" placeholder="e.g. William Harrison" required>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label">GENDER *</label>
                             <select name="gender" class="form-select" required>
-                                <option value="Male" selected>Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
+                                <option value="Male" <?= $gender === 'Male' ? 'selected' : ''; ?>>Male</option>
+                                <option value="Female" <?= $gender === 'Female' ? 'selected' : ''; ?>>Female</option>
+                                <option value="Other" <?= $gender === 'Other' ? 'selected' : ''; ?>>Other</option>
                             </select>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label">DATE OF BIRTH *</label>
-                            <input type="date" name="dob" class="form-input" required>
+                            <input type="date" name="dob" class="form-input" value="<?= htmlspecialchars($dob); ?>" required>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label">PHONE *</label>
-                            <input type="text" name="phone" class="form-input" placeholder="089 761 563" required>
+                            <input type="text" name="phone" class="form-input" value="<?= htmlspecialchars($phone); ?>" placeholder="089 761 563" required>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label">EMAIL</label>
-                            <input type="email" name="email" class="form-input" placeholder="patient@email.com">
+                            <input type="email" name="email" class="form-input" value="<?= htmlspecialchars($email); ?>" placeholder="patient@email.com">
                         </div>
 
                         <div class="form-group full-width">
                             <label class="form-label">ADDRESS</label>
-                            <textarea name="address" class="form-textarea" placeholder="Street, City, Province..."></textarea>
+                            <textarea name="address" class="form-textarea" placeholder="Street, City, Province..."><?= htmlspecialchars($address); ?></textarea>
                         </div>
 
                         <div class="form-actions">
-                            <button type="submit" class="btn-register">Register Patient</button>
+                            <button type="submit" class="btn-register">Update Patient</button>
                             <a href="index.php" class="btn-cancel">Cancel</a>
                         </div>
 
